@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tally — a shared tab</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap');
+
+:root{
+  --paper: #EAF0E2;
+  --paper-dark: #DDE6D3;
+  --rule: #B7CBA9;
+  --rule-strong: #93AC82;
+  --ink: #1E2A1F;
+  --ink-soft: #4A5A48;
+  --red: #A6362C;
+  --red-soft: #C97A6E;
+  --green: #2F6B4F;
+  --green-soft: #6FA989;
+  --brass: #C99A3E;
+  --paper-card: #F4F7EF;
+  --shadow: rgba(30,42,31,0.14);
+  --focus: #3B5BFF;
+}
+
+*{ box-sizing:border-box; }
+
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration:0.001ms !important; transition-duration:0.001ms !important; }
+}
+
+body{
+  margin:0;
+  background:
+    repeating-linear-gradient(var(--paper) 0px, var(--paper) 27px, var(--rule) 28px),
+    var(--paper);
+  color:var(--ink);
+  font-family:'Inter', sans-serif;
+  min-height:100vh;
+}
+
+::selection{ background:var(--brass); color:var(--ink); }
+
+:focus-visible{
+  outline:2px solid var(--focus);
+  outline-offset:2px;
+}
+
+.wrap{
+  max-width:720px;
+  margin:0 auto;
+  padding:32px 20px 100px;
+}
+
+/* ---------- Masthead ---------- */
+.masthead{
+  text-align:center;
+  margin-bottom:28px;
+}
+.masthead h1{
+  font-family:'Special Elite', monospace;
+  font-size:44px;
+  letter-spacing:2px;
+  margin:0;
+  color:var(--ink);
+  text-shadow: 1px 1px 0 rgba(255,255,255,0.4);
+}
+.masthead p{
+  margin:6px 0 0;
+  color:var(--ink-soft);
+  font-size:14px;
+  letter-spacing:0.3px;
+}
+
+/* ---------- Cards / ledger sheet ---------- */
+.sheet{
+  background:var(--paper-card);
+  border:1px solid var(--rule-strong);
+  border-radius:2px;
+  box-shadow:0 2px 0 var(--rule), 0 10px 24px -12px var(--shadow);
+  position:relative;
+}
+.sheet::before{
+  content:'';
+  position:absolute; left:0; top:0; bottom:0; width:34px;
+  border-right:2px solid var(--red-soft);
+  opacity:0.35;
+}
+
+.card{
+  padding:22px 22px 22px 50px;
+  margin-bottom:16px;
+}
+
+.landing-grid{
+  display:grid;
+  gap:16px;
+}
+
+.field{
+  margin-bottom:14px;
+}
+.field label{
+  display:block;
+  font-size:12px;
+  text-transform:uppercase;
+  letter-spacing:1px;
+  color:var(--ink-soft);
+  margin-bottom:6px;
+  font-weight:600;
+}
+.field input, .field select{
+  width:100%;
+  font-family:'IBM Plex Mono', monospace;
+  font-size:16px;
+  padding:10px 12px;
+  border:none;
+  border-bottom:2px solid var(--rule-strong);
+  background:transparent;
+  color:var(--ink);
+}
+.field input:focus, .field select:focus{
+  border-bottom-color:var(--focus);
+}
+
+.btn{
+  font-family:'Inter', sans-serif;
+  font-weight:700;
+  font-size:14px;
+  letter-spacing:0.3px;
+  border:2px solid var(--ink);
+  background:var(--ink);
+  color:var(--paper);
+  padding:11px 20px;
+  border-radius:2px;
+  cursor:pointer;
+  transition:transform 0.12s ease, box-shadow 0.12s ease;
+}
+.btn:hover{ transform:translateY(-1px); box-shadow:0 4px 0 var(--rule-strong); }
+.btn:active{ transform:translateY(0); box-shadow:none; }
+.btn.ghost{
+  background:transparent;
+  color:var(--ink);
+}
+.btn.small{
+  padding:6px 12px;
+  font-size:12px;
+}
+.btn.red{ border-color:var(--red); background:var(--red); }
+.btn.green{ border-color:var(--green); background:var(--green); }
+.btn:disabled{ opacity:0.4; cursor:not-allowed; transform:none; box-shadow:none; }
+
+.divider-or{
+  text-align:center;
+  color:var(--ink-soft);
+  font-family:'Special Elite', monospace;
+  font-size:12px;
+  margin:6px 0;
+  letter-spacing:2px;
+}
+
+/* ---------- ticket stub for tab code ---------- */
+.stub{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  font-family:'IBM Plex Mono', monospace;
+  font-weight:600;
+  font-size:14px;
+  background:var(--paper-dark);
+  border:1.5px dashed var(--rule-strong);
+  padding:6px 10px;
+  border-radius:3px;
+  cursor:pointer;
+  color:var(--ink);
+}
+.stub:hover{ background:var(--rule); }
+.stub .copy-hint{ font-size:11px; color:var(--ink-soft); font-family:'Inter'; }
+
+.recent-list{ display:grid; gap:8px; margin-top:6px; }
+.recent-item{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:10px 14px;
+  background:var(--paper-dark);
+  border:1px solid var(--rule-strong);
+  border-radius:2px;
+  cursor:pointer;
+  font-size:14px;
+}
+.recent-item:hover{ background:var(--rule); }
+.recent-item .code{ font-family:'IBM Plex Mono', monospace; color:var(--ink-soft); font-size:12px; }
+
+/* ---------- Group screen header ---------- */
+.groupbar{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:12px;
+  margin-bottom:18px;
+  flex-wrap:wrap;
+}
+.groupbar .title{
+  font-family:'Special Elite', monospace;
+  font-size:26px;
+}
+.groupbar .who{
+  font-size:13px;
+  color:var(--ink-soft);
+  margin-top:4px;
+}
+.groupbar .who button{
+  background:none;border:none;color:var(--focus);cursor:pointer;font-size:13px;text-decoration:underline;padding:0;
+}
+
+/* ---------- Nav tabs ---------- */
+.tabs{
+  display:flex;
+  gap:2px;
+  margin-bottom:18px;
+  border-bottom:2px solid var(--rule-strong);
+}
+.tab-btn{
+  font-family:'Inter';
+  font-weight:600;
+  font-size:14px;
+  padding:10px 16px;
+  background:none;
+  border:none;
+  cursor:pointer;
+  color:var(--ink-soft);
+  border-bottom:3px solid transparent;
+  margin-bottom:-2px;
+}
+.tab-btn.active{
+  color:var(--ink);
+  border-bottom-color:var(--brass);
+}
+
+/* ---------- Balances ---------- */
+.balance-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:12px 0;
+  border-bottom:1px solid var(--rule);
+}
+.balance-row:last-child{ border-bottom:none; }
+.balance-name{ font-weight:600; }
+.balance-amt{
+  font-family:'IBM Plex Mono', monospace;
+  font-weight:600;
+  font-size:15px;
+}
+.balance-amt.red{ color:var(--red); }
+.balance-amt.green{ color:var(--green); }
+.balance-amt.zero{ color:var(--ink-soft); }
+.balance-sub{ font-size:11px; color:var(--ink-soft); margin-top:2px; }
+
+.settle-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  padding:12px 0;
+  border-bottom:1px solid var(--rule);
+  flex-wrap:wrap;
+}
+.settle-row:last-child{ border-bottom:none; }
+.settle-text{ font-size:14px; }
+.settle-text b{ color:var(--red); }
+.settle-text .to{ color:var(--green); }
+
+.section-label{
+  font-family:'Special Elite', monospace;
+  font-size:13px;
+  letter-spacing:1px;
+  color:var(--ink-soft);
+  margin:22px 0 8px;
+  text-transform:uppercase;
+}
+.section-label:first-child{ margin-top:0; }
+
+.empty{
+  text-align:center;
+  padding:30px 10px;
+  color:var(--ink-soft);
+  font-size:14px;
+  font-style:italic;
+}
+
+/* ---------- Activity feed ---------- */
+.feed-item{
+  padding:14px 0;
+  border-bottom:1px solid var(--rule);
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+}
+.feed-item:last-child{ border-bottom:none; }
+.feed-main .desc{ font-weight:600; }
+.feed-main .meta{ font-size:12px; color:var(--ink-soft); margin-top:2px; }
+.feed-amt{ font-family:'IBM Plex Mono', monospace; font-weight:600; white-space:nowrap; }
+.feed-del{
+  background:none;border:none;color:var(--ink-soft);cursor:pointer;font-size:16px;line-height:1;padding:2px 4px;
+}
+.feed-del:hover{ color:var(--red); }
+
+.stamp{
+  display:inline-block;
+  font-family:'Special Elite', monospace;
+  font-size:11px;
+  color:var(--green);
+  border:2px solid var(--green);
+  border-radius:3px;
+  padding:1px 6px;
+  transform:rotate(-6deg);
+  letter-spacing:1px;
+  animation:stampin 0.28s ease-out;
+}
+@keyframes stampin{
+  from{ transform:rotate(-6deg) scale(2); opacity:0; }
+  to{ transform:rotate(-6deg) scale(1); opacity:1; }
+}
+
+/* ---------- Members ---------- */
+.member-row{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:10px 0; border-bottom:1px solid var(--rule);
+}
+.member-row:last-child{ border-bottom:none; }
+.chips{ display:flex; flex-wrap:wrap; gap:8px; }
+.chip{
+  display:inline-flex; align-items:center; gap:6px;
+  border:1.5px solid var(--rule-strong);
+  padding:6px 10px; border-radius:20px; font-size:13px; cursor:pointer;
+  user-select:none;
+}
+.chip input{ accent-color:var(--ink); }
+.chip.all-toggle{ background:var(--paper-dark); font-weight:600; border-style:dashed; }
+
+/* ---------- FAB ---------- */
+.fab{
+  position:fixed;
+  bottom:26px; left:50%; transform:translateX(-50%);
+  font-family:'Special Elite', monospace;
+  font-size:15px;
+  background:var(--ink);
+  color:var(--paper);
+  border:none;
+  padding:14px 26px;
+  border-radius:30px;
+  cursor:pointer;
+  box-shadow:0 6px 18px -4px var(--shadow);
+  letter-spacing:0.5px;
+}
+.fab:hover{ transform:translateX(-50%) translateY(-2px); }
+
+/* ---------- Modal ---------- */
+.overlay{
+  position:fixed; inset:0; background:rgba(20,25,18,0.45);
+  display:flex; align-items:flex-end; justify-content:center;
+  z-index:50;
+  animation:fadein 0.15s ease-out;
+}
+@keyframes fadein{ from{opacity:0;} to{opacity:1;} }
+@media (min-width:640px){
+  .overlay{ align-items:center; }
+}
+.modal{
+  background:var(--paper-card);
+  width:100%;
+  max-width:480px;
+  max-height:88vh;
+  overflow-y:auto;
+  border-radius:10px 10px 0 0;
+  padding:24px 22px 26px;
+  border:1px solid var(--rule-strong);
+}
+@media (min-width:640px){
+  .modal{ border-radius:6px; }
+}
+.modal h2{
+  font-family:'Special Elite', monospace;
+  font-size:20px;
+  margin:0 0 16px;
+}
+.modal-actions{ display:flex; gap:10px; justify-content:flex-end; margin-top:16px; }
+
+.toast{
+  position:fixed; top:20px; left:50%; transform:translateX(-50%);
+  background:var(--ink); color:var(--paper);
+  padding:9px 18px; border-radius:20px; font-size:13px;
+  z-index:100; animation:toastin 0.2s ease-out;
+}
+@keyframes toastin{ from{opacity:0; transform:translate(-50%,-8px);} to{opacity:1; transform:translate(-50%,0);} }
+
+.hidden{ display:none !important; }
+
+@media (max-width:480px){
+  .masthead h1{ font-size:34px; }
+  .card{ padding:18px 18px 18px 40px; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap" id="app"></div>
+
+<script>
+(function(){
+
+// ---------------- storage helpers ----------------
+// Shared group data lives on the server (Upstash Redis via /api/group).
+// Personal, per-browser data (your name, your recent tabs) lives in localStorage.
+const API_BASE = '/api/group';
+
+async function apiGetGroup(code){
+  try{
+    const r = await fetch(`${API_BASE}?code=${encodeURIComponent(code)}`);
+    if(!r.ok) return null;
+    return await r.json();
+  }catch(e){ return null; }
+}
+async function apiSaveGroup(code, group){
+  try{
+    const r = await fetch(`${API_BASE}?code=${encodeURIComponent(code)}`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(group)
+    });
+    return r.ok;
+  }catch(e){ console.error('save failed', e); return false; }
+}
+
+function lget(key){
+  try{
+    const v = localStorage.getItem(key);
+    return v ? JSON.parse(v) : null;
+  }catch(e){ return null; }
+}
+function lset(key, value){
+  try{ localStorage.setItem(key, JSON.stringify(value)); }
+  catch(e){ console.error('localStorage set failed', e); }
+}
+
+function uid(){
+  if(window.crypto && crypto.randomUUID) return crypto.randomUUID().slice(0,8);
+  return 'id' + Math.random().toString(36).slice(2,10);
+}
+function genCode(){
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let c = '';
+  for(let i=0;i<6;i++) c += chars[Math.floor(Math.random()*chars.length)];
+  return c;
+}
+function money(n){
+  const v = Math.abs(n);
+  return '$' + v.toFixed(2);
+}
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function fmtDate(d){
+  try{
+    const dt = new Date(d + 'T00:00:00');
+    return dt.toLocaleDateString(undefined, {month:'short', day:'numeric'});
+  }catch(e){ return d; }
+}
+
+// ---------------- app state ----------------
+const state = {
+  code: null,
+  group: null,      // {meta, members, expenses, payments}
+  myId: null,
+  view: 'balances',  // balances | activity | members
+};
+
+const root = document.getElementById('app');
+
+function toast(msg){
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(()=> t.remove(), 1800);
+}
+
+async function loadGroup(code){
+  return await apiGetGroup(code);
+}
+async function saveGroup(){
+  await apiSaveGroup(state.code, state.group);
+}
+async function createGroupOnServer(code, group){
+  return await apiSaveGroup(code, group);
+}
+async function generateUniqueCode(){
+  // Extremely unlikely to collide, but check anyway before creating.
+  for(let i=0;i<5;i++){
+    const c = genCode();
+    const existing = await apiGetGroup(c);
+    if(!existing) return c;
+  }
+  return genCode() + Date.now().toString(36).slice(-2).toUpperCase();
+}
+
+function getMyGroups(){
+  return lget('tally:mygroups') || [];
+}
+function addMyGroup(code, name){
+  const list = getMyGroups();
+  const filtered = list.filter(g => g.code !== code);
+  filtered.unshift({code, name, ts: Date.now()});
+  lset('tally:mygroups', filtered.slice(0,12));
+}
+function getMyName(code){
+  return lget('tally:name:' + code);
+}
+function setMyName(code, name){
+  lset('tally:name:' + code, name);
+}
+
+// ---------------- balance math ----------------
+function computeNet(group){
+  const net = {};
+  group.members.forEach(m => net[m.id] = 0);
+  group.expenses.forEach(e => {
+    const participants = e.participants.filter(id => net.hasOwnProperty(id));
+    if(participants.length === 0) return;
+    const share = e.amount / participants.length;
+    if(net.hasOwnProperty(e.paidBy)) net[e.paidBy] += e.amount;
+    participants.forEach(id => net[id] -= share);
+  });
+  group.payments.forEach(p => {
+    if(net.hasOwnProperty(p.from)) net[p.from] += p.amount;
+    if(net.hasOwnProperty(p.to)) net[p.to] -= p.amount;
+  });
+  return net;
+}
+
+function simplifyDebts(net){
+  const creditors = [];
+  const debtors = [];
+  Object.entries(net).forEach(([id, v]) => {
+    if(v > 0.005) creditors.push({id, amt: v});
+    else if(v < -0.005) debtors.push({id, amt: -v});
+  });
+  creditors.sort((a,b)=> b.amt - a.amt);
+  debtors.sort((a,b)=> b.amt - a.amt);
+  const settlements = [];
+  let ci = 0, di = 0;
+  while(ci < creditors.length && di < debtors.length){
+    const c = creditors[ci], d = debtors[di];
+    const amt = Math.min(c.amt, d.amt);
+    settlements.push({from: d.id, to: c.id, amount: Math.round(amt*100)/100});
+    c.amt -= amt; d.amt -= amt;
+    if(c.amt < 0.005) ci++;
+    if(d.amt < 0.005) di++;
+  }
+  return settlements;
+}
+
+function memberName(id){
+  const m = state.group.members.find(m => m.id === id);
+  return m ? m.name : 'someone';
+}
+
+// ---------------- rendering ----------------
+function render(){
+  if(!state.group){
+    renderLanding();
+  } else {
+    renderGroup();
+  }
+}
+
+async function renderLanding(){
+  const mine = getMyGroups();
+  root.innerHTML = `
+    <div class="masthead">
+      <h1>TALLY</h1>
+      <p>A shared tab for whoever's in. No accounts, just a link.</p>
+    </div>
+    <div class="landing-grid">
+      <div class="sheet card">
+        <div class="section-label">Open a new tab</div>
+        <div class="field">
+          <label for="new-tab-name">Tab name</label>
+          <input id="new-tab-name" placeholder="e.g. Cabin trip, Apartment 4B" maxlength="60">
+        </div>
+        <div class="field">
+          <label for="new-your-name">Your name</label>
+          <input id="new-your-name" placeholder="e.g. Sam" maxlength="30">
+        </div>
+        <button class="btn" id="btn-create">Open tab &rarr;</button>
+      </div>
+
+      <div class="divider-or">— or —</div>
+
+      <div class="sheet card">
+        <div class="section-label">Join a tab</div>
+        <div class="field">
+          <label for="join-code">Tab code</label>
+          <input id="join-code" placeholder="e.g. AB12CD" maxlength="8" style="text-transform:uppercase">
+        </div>
+        <div class="field">
+          <label for="join-your-name">Your name</label>
+          <input id="join-your-name" placeholder="e.g. Sam" maxlength="30">
+        </div>
+        <button class="btn ghost" id="btn-join">Join tab &rarr;</button>
+      </div>
+
+      ${mine.length ? `
+        <div>
+          <div class="section-label">Your tabs</div>
+          <div class="recent-list">
+            ${mine.map(g => `
+              <div class="recent-item" data-code="${g.code}">
+                <span>${escapeHtml(g.name)}</span>
+                <span class="code">${g.code}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+    </div>
+  `;
+
+  document.getElementById('btn-create').addEventListener('click', onCreateTab);
+  document.getElementById('btn-join').addEventListener('click', onJoinTab);
+  root.querySelectorAll('.recent-item').forEach(el => {
+    el.addEventListener('click', () => enterGroup(el.dataset.code));
+  });
+}
+
+function escapeHtml(s){
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function onCreateTab(){
+  const nameEl = document.getElementById('new-tab-name');
+  const yourEl = document.getElementById('new-your-name');
+  const tabName = nameEl.value.trim();
+  const yourName = yourEl.value.trim();
+  if(!tabName){ nameEl.focus(); return; }
+  if(!yourName){ yourEl.focus(); return; }
+
+  const btn = document.getElementById('btn-create');
+  btn.disabled = true; btn.textContent = 'Opening…';
+
+  const code = await generateUniqueCode();
+  const meId = uid();
+  const group = {
+    meta: {name: tabName, createdAt: Date.now()},
+    members: [{id: meId, name: yourName}],
+    expenses: [],
+    payments: []
+  };
+  const ok = await createGroupOnServer(code, group);
+  if(!ok){ toast("Couldn't create the tab — try again"); btn.disabled = false; btn.textContent = 'Open tab →'; return; }
+
+  setMyName(code, yourName);
+  addMyGroup(code, tabName);
+
+  state.code = code;
+  state.group = group;
+  state.myId = meId;
+  history.replaceState(null, '', '#g=' + code);
+  render();
+}
+
+async function onJoinTab(){
+  const codeEl = document.getElementById('join-code');
+  const yourEl = document.getElementById('join-your-name');
+  const code = codeEl.value.trim().toUpperCase();
+  const yourName = yourEl.value.trim();
+  if(!code){ codeEl.focus(); return; }
+  if(!yourName){ yourEl.focus(); return; }
+
+  const group = await loadGroup(code);
+  if(!group){ toast("Can't find a tab with that code"); return; }
+
+  await joinAs(code, group, yourName);
+}
+
+async function joinAs(code, group, yourName){
+  let member = group.members.find(m => m.name.toLowerCase() === yourName.toLowerCase());
+  if(!member){
+    member = {id: uid(), name: yourName};
+    group.members.push(member);
+    await apiSaveGroup(code, group);
+  }
+  setMyName(code, yourName);
+  addMyGroup(code, group.meta.name);
+
+  state.code = code;
+  state.group = group;
+  state.myId = member.id;
+  history.replaceState(null, '', '#g=' + code);
+  render();
+}
+
+async function enterGroup(code){
+  const group = await loadGroup(code);
+  if(!group){ toast("That tab no longer exists"); return; }
+  const myName = getMyName(code);
+  if(myName){
+    const member = group.members.find(m => m.name.toLowerCase() === myName.toLowerCase());
+    state.code = code;
+    state.group = group;
+    state.myId = member ? member.id : null;
+    history.replaceState(null, '', '#g=' + code);
+    render();
+  } else {
+    // need a name for this tab
+    promptNameThenEnter(code, group);
+  }
+}
+
+function promptNameThenEnter(code, group){
+  root.innerHTML = `
+    <div class="masthead">
+      <h1>TALLY</h1>
+      <p>Joining <strong>${escapeHtml(group.meta.name)}</strong></p>
+    </div>
+    <div class="sheet card">
+      <div class="section-label">Who are you?</div>
+      <div class="field">
+        <label for="who-name">Your name</label>
+        <input id="who-name" placeholder="e.g. Sam" maxlength="30">
+      </div>
+      <button class="btn" id="btn-who">Continue &rarr;</button>
+    </div>
+  `;
+  document.getElementById('btn-who').addEventListener('click', async () => {
+    const el = document.getElementById('who-name');
+    const name = el.value.trim();
+    if(!name){ el.focus(); return; }
+    await joinAs(code, group, name);
+  });
+}
+
+// ---------------- group screen ----------------
+function renderGroup(){
+  const g = state.group;
+  root.innerHTML = `
+    <div class="groupbar">
+      <div>
+        <div class="title">${escapeHtml(g.meta.name)}</div>
+        <div class="who">You're <strong>${escapeHtml(memberName(state.myId))}</strong> &middot; <button id="btn-leave">not you?</button></div>
+      </div>
+      <div>
+        <div class="stub" id="btn-copy-link" title="Copy the link to invite others">
+          Tab #${state.code} <span class="copy-hint">tap to copy link</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn ${state.view==='balances'?'active':''}" data-view="balances">Balances</button>
+      <button class="tab-btn ${state.view==='activity'?'active':''}" data-view="activity">Activity</button>
+      <button class="tab-btn ${state.view==='members'?'active':''}" data-view="members">Members (${g.members.length})</button>
+    </div>
+
+    <div id="view-content"></div>
+    <button class="fab" id="fab-add">+ Add expense</button>
+  `;
+
+  document.getElementById('btn-copy-link').addEventListener('click', copyLink);
+  document.getElementById('btn-leave').addEventListener('click', leaveGroup);
+  document.getElementById('fab-add').addEventListener('click', openAddExpenseModal);
+  root.querySelectorAll('.tab-btn').forEach(b => {
+    b.addEventListener('click', () => { state.view = b.dataset.view; renderGroup(); });
+  });
+
+  renderViewContent();
+}
+
+function leaveGroup(){
+  state.group = null;
+  state.code = null;
+  state.myId = null;
+  history.replaceState(null, '', location.pathname);
+  render();
+}
+
+function copyLink(){
+  const url = location.origin + location.pathname + '#g=' + state.code;
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(() => toast('Link copied — send it to your group'))
+      .catch(() => toast('Tab code: ' + state.code));
+  } else {
+    toast('Tab code: ' + state.code);
+  }
+}
+
+function renderViewContent(){
+  const el = document.getElementById('view-content');
+  if(state.view === 'balances') el.innerHTML = balancesHtml();
+  else if(state.view === 'activity') el.innerHTML = activityHtml();
+  else el.innerHTML = membersHtml();
+  bindViewEvents();
+}
+
+function balancesHtml(){
+  const g = state.group;
+  if(g.members.length === 0){
+    return `<div class="empty">Add some members to start tracking balances.</div>`;
+  }
+  const net = computeNet(g);
+  const rows = g.members.map(m => {
+    const v = Math.round(net[m.id]*100)/100;
+    const cls = v > 0.005 ? 'green' : v < -0.005 ? 'red' : 'zero';
+    const label = v > 0.005 ? 'is owed' : v < -0.005 ? 'owes the group' : 'settled up';
+    return `
+      <div class="balance-row">
+        <div>
+          <div class="balance-name">${escapeHtml(m.name)}${m.id===state.myId?' (you)':''}</div>
+          <div class="balance-sub">${label}</div>
+        </div>
+        <div class="balance-amt ${cls}">${v===0?'—':money(v)}</div>
+      </div>
+    `;
+  }).join('');
+
+  const settlements = simplifyDebts(net);
+  const settleHtml = settlements.length ? settlements.map((s,i) => `
+    <div class="settle-row">
+      <div class="settle-text"><b>${escapeHtml(memberName(s.from))}</b> owes <span class="to">${escapeHtml(memberName(s.to))}</span> ${money(s.amount)}</div>
+      <button class="btn small green" data-settle-idx="${i}" data-from="${s.from}" data-to="${s.to}" data-amt="${s.amount}">Mark as paid</button>
+    </div>
+  `).join('') : `<div class="empty">Everyone's square. Nothing to settle.</div>`;
+
+  return `
+    <div class="sheet card">
+      <div class="section-label">Net balances</div>
+      ${rows}
+    </div>
+    <div class="sheet card">
+      <div class="section-label">Suggested settlements</div>
+      ${settleHtml}
+      <div style="margin-top:16px;">
+        <button class="btn ghost small" id="btn-manual-payment">Record a different payment</button>
+      </div>
+    </div>
+  `;
+}
+
+function activityHtml(){
+  const g = state.group;
+  const items = [];
+  g.expenses.forEach(e => items.push({type:'expense', ts:e.ts, data:e}));
+  g.payments.forEach(p => items.push({type:'payment', ts:p.ts, data:p}));
+  items.sort((a,b) => b.ts - a.ts);
+
+  if(items.length === 0){
+    return `<div class="sheet card"><div class="empty">No expenses yet. Tap "Add expense" to start the tab.</div></div>`;
+  }
+
+  const rows = items.map(item => {
+    if(item.type === 'expense'){
+      const e = item.data;
+      const names = e.participants.map(id => memberName(id)).join(', ');
+      return `
+        <div class="feed-item">
+          <div class="feed-main">
+            <div class="desc">${escapeHtml(e.desc)}</div>
+            <div class="meta">${fmtDate(e.date)} &middot; paid by ${escapeHtml(memberName(e.paidBy))} &middot; split: ${escapeHtml(names)}</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="feed-amt">${money(e.amount)}</div>
+            <button class="feed-del" data-del-expense="${e.id}" title="Delete">&times;</button>
+          </div>
+        </div>
+      `;
+    } else {
+      const p = item.data;
+      return `
+        <div class="feed-item">
+          <div class="feed-main">
+            <div class="desc"><span class="stamp">PAID</span> ${escapeHtml(memberName(p.from))} &rarr; ${escapeHtml(memberName(p.to))}</div>
+            <div class="meta">${fmtDate(p.date)}${p.note ? ' &middot; ' + escapeHtml(p.note) : ''}</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="feed-amt">${money(p.amount)}</div>
+            <button class="feed-del" data-del-payment="${p.id}" title="Delete">&times;</button>
+          </div>
+        </div>
+      `;
+    }
+  }).join('');
+
+  return `<div class="sheet card">${rows}</div>`;
+}
+
+function membersHtml(){
+  const g = state.group;
+  const rows = g.members.map(m => `
+    <div class="member-row">
+      <span>${escapeHtml(m.name)}${m.id===state.myId?' (you)':''}</span>
+    </div>
+  `).join('');
+
+  return `
+    <div class="sheet card">
+      <div class="section-label">Who's in this tab</div>
+      ${rows}
+      <div class="field" style="margin-top:18px;">
+        <label for="add-member-name">Add someone</label>
+        <input id="add-member-name" placeholder="Their name" maxlength="30">
+      </div>
+      <button class="btn ghost small" id="btn-add-member">Add member</button>
+    </div>
+  `;
+}
+
+function bindViewEvents(){
+  if(state.view === 'balances'){
+    root.querySelectorAll('[data-settle-idx]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const from = btn.dataset.from, to = btn.dataset.to, amt = parseFloat(btn.dataset.amt);
+        state.group.payments.push({id: uid(), from, to, amount: amt, date: todayStr(), ts: Date.now(), note:''});
+        await saveGroup();
+        toast('Marked as paid');
+        renderViewContent();
+      });
+    });
+    const manualBtn = document.getElementById('btn-manual-payment');
+    if(manualBtn) manualBtn.addEventListener('click', openManualPaymentModal);
+  }
+  if(state.view === 'activity'){
+    root.querySelectorAll('[data-del-expense]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        state.group.expenses = state.group.expenses.filter(e => e.id !== btn.dataset.delExpense);
+        await saveGroup();
+        renderViewContent();
+      });
+    });
+    root.querySelectorAll('[data-del-payment]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        state.group.payments = state.group.payments.filter(p => p.id !== btn.dataset.delPayment);
+        await saveGroup();
+        renderViewContent();
+      });
+    });
+  }
+  if(state.view === 'members'){
+    const btn = document.getElementById('btn-add-member');
+    if(btn) btn.addEventListener('click', async () => {
+      const el = document.getElementById('add-member-name');
+      const name = el.value.trim();
+      if(!name) { el.focus(); return; }
+      state.group.members.push({id: uid(), name});
+      await saveGroup();
+      renderViewContent();
+    });
+  }
+}
+
+// ---------------- modals ----------------
+function openModal(html){
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay';
+  overlay.innerHTML = `<div class="modal">${html}</div>`;
+  overlay.addEventListener('click', (e) => { if(e.target === overlay) overlay.remove(); });
+  document.body.appendChild(overlay);
+  return overlay;
+}
+
+function openAddExpenseModal(){
+  const g = state.group;
+  if(g.members.length === 0){
+    toast('Add a member first');
+    return;
+  }
+  const payerOptions = g.members.map(m => `<option value="${m.id}" ${m.id===state.myId?'selected':''}>${escapeHtml(m.name)}</option>`).join('');
+  const chips = g.members.map(m => `
+    <label class="chip">
+      <input type="checkbox" value="${m.id}" checked> ${escapeHtml(m.name)}
+    </label>
+  `).join('');
+
+  const overlay = openModal(`
+    <h2>Add an expense</h2>
+    <div class="field">
+      <label for="exp-desc">What was it for?</label>
+      <input id="exp-desc" placeholder="e.g. Groceries, Gas, Dinner" maxlength="60">
+    </div>
+    <div class="field">
+      <label for="exp-amount">Amount</label>
+      <input id="exp-amount" type="number" step="0.01" min="0" placeholder="0.00">
+    </div>
+    <div class="field">
+      <label for="exp-paidby">Paid by</label>
+      <select id="exp-paidby">${payerOptions}</select>
+    </div>
+    <div class="field">
+      <label>Split among</label>
+      <div class="chips">
+        <label class="chip all-toggle"><input type="checkbox" id="exp-toggle-all" checked> everyone</label>
+        ${chips}
+      </div>
+    </div>
+    <div class="field">
+      <label for="exp-date">Date</label>
+      <input id="exp-date" type="date" value="${todayStr()}">
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="exp-cancel">Cancel</button>
+      <button class="btn" id="exp-save">Add expense</button>
+    </div>
+  `);
+
+  const toggleAll = overlay.querySelector('#exp-toggle-all');
+  const memberChecks = () => Array.from(overlay.querySelectorAll('.chip input[type=checkbox]:not(#exp-toggle-all)'));
+  toggleAll.addEventListener('change', () => {
+    memberChecks().forEach(c => c.checked = toggleAll.checked);
+  });
+  memberChecks().forEach(c => c.addEventListener('change', () => {
+    toggleAll.checked = memberChecks().every(x => x.checked);
+  }));
+
+  overlay.querySelector('#exp-cancel').addEventListener('click', () => overlay.remove());
+  overlay.querySelector('#exp-save').addEventListener('click', async () => {
+    const desc = overlay.querySelector('#exp-desc').value.trim();
+    const amount = parseFloat(overlay.querySelector('#exp-amount').value);
+    const paidBy = overlay.querySelector('#exp-paidby').value;
+    const date = overlay.querySelector('#exp-date').value || todayStr();
+    const participants = memberChecks().filter(c => c.checked).map(c => c.value);
+
+    if(!desc){ overlay.querySelector('#exp-desc').focus(); return; }
+    if(!amount || amount <= 0){ overlay.querySelector('#exp-amount').focus(); return; }
+    if(participants.length === 0){ toast('Pick at least one person to split with'); return; }
+
+    state.group.expenses.push({
+      id: uid(), desc, amount: Math.round(amount*100)/100, paidBy, participants, date, ts: Date.now()
+    });
+    await saveGroup();
+    overlay.remove();
+    toast('Expense added');
+    renderViewContent();
+  });
+
+  overlay.querySelector('#exp-desc').focus();
+}
+
+function openManualPaymentModal(){
+  const g = state.group;
+  const opts = g.members.map(m => `<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('');
+  const overlay = openModal(`
+    <h2>Record a payment</h2>
+    <div class="field">
+      <label for="pay-from">Who paid</label>
+      <select id="pay-from">${opts}</select>
+    </div>
+    <div class="field">
+      <label for="pay-to">Who received it</label>
+      <select id="pay-to">${opts}</select>
+    </div>
+    <div class="field">
+      <label for="pay-amount">Amount</label>
+      <input id="pay-amount" type="number" step="0.01" min="0" placeholder="0.00">
+    </div>
+    <div class="field">
+      <label for="pay-note">Note (optional)</label>
+      <input id="pay-note" placeholder="e.g. Venmo, cash" maxlength="40">
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="pay-cancel">Cancel</button>
+      <button class="btn green" id="pay-save">Save payment</button>
+    </div>
+  `);
+  overlay.querySelector('#pay-to').selectedIndex = Math.min(1, g.members.length-1);
+
+  overlay.querySelector('#pay-cancel').addEventListener('click', () => overlay.remove());
+  overlay.querySelector('#pay-save').addEventListener('click', async () => {
+    const from = overlay.querySelector('#pay-from').value;
+    const to = overlay.querySelector('#pay-to').value;
+    const amount = parseFloat(overlay.querySelector('#pay-amount').value);
+    const note = overlay.querySelector('#pay-note').value.trim();
+    if(from === to){ toast("Pick two different people"); return; }
+    if(!amount || amount <= 0){ overlay.querySelector('#pay-amount').focus(); return; }
+    state.group.payments.push({id: uid(), from, to, amount: Math.round(amount*100)/100, date: todayStr(), ts: Date.now(), note});
+    await saveGroup();
+    overlay.remove();
+    toast('Payment recorded');
+    renderViewContent();
+  });
+}
+
+// ---------------- boot ----------------
+async function boot(){
+  const hash = location.hash;
+  const m = hash.match(/g=([A-Za-z0-9]+)/);
+  if(m){
+    await enterGroup(m[1].toUpperCase());
+  } else {
+    render();
+  }
+}
+
+boot();
+})();
+</script>
+</body>
+</html>
